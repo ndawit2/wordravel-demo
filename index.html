@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Ravel • Local demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5ef;color:#20283d;font:16px system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:0 24px}
+header,footer,.row,.top,.key,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:25px 0;border-bottom:1px solid #d6d8d6}
+.logo,h1,h2{font-family:Georgia,serif;letter-spacing:-.04em;margin:0}
+.logo{font-size:30px;font-weight:bold;display:flex;align-items:center;gap:12px}
+.logo i{width:28px;height:28px;background:#166d56;box-shadow:5px -5px #e9ab47;border-radius:7px;transform:rotate(-9deg)}
+.tag,small{font:bold 11px monospace;letter-spacing:1.5px;text-transform:uppercase;color:#176951}
+.tag{background:#e2eee6;padding:8px 12px;border-radius:6px}
+.top{margin:32px 0 23px}h1{font-size:clamp(32px,5vw,46px)}h2{font-size:25px}
+p{line-height:1.5;color:#556074;margin:8px 0;font-size:15px}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:20px}
+article{background:#fffefa;border:1px solid #dddeda;border-radius:20px;padding:27px;box-shadow:0 4px 0 #252d4010;min-width:0}
+.tiles{display:flex;gap:8px;margin:22px 0 18px}
+.tiles span{flex:1;aspect-ratio:1;display:grid;place-items:center;font:bold clamp(24px,4vw,42px) system-ui;border-radius:12px;color:white;box-shadow:inset 0 -4px #0001}
+.g{background:#17775e}.y{background:#f4ba53;color:#312618!important}.b{background:#57647b}
+.key{justify-content:center;gap:16px;font-size:13px;color:#47566a;flex-wrap:wrap}
+.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+form{display:flex;margin:28px 0 0;gap:10px}
+input,button{font:600 15px system-ui;border:0;border-radius:10px}
+input{width:0;flex:1;min-width:0;background:white;border:1px solid #a7b0ba;padding:14px;letter-spacing:5px;font-size:19px;text-transform:uppercase}
+input::placeholder{letter-spacing:0;font-size:15px;text-transform:none;font-weight:400}
+button{background:#20283d;color:white;cursor:pointer;padding:14px 22px}
+button:hover{filter:brightness(1.25)}
+button:disabled{opacity:.5;cursor:default}
+.link{padding:7px 0;color:#18654f;background:none;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#msg{min-height:24px;color:#185f4e;font-size:14px}
+.actions{border-top:1px solid #dddeda;padding-top:10px;margin-top:16px}
+#count{font-weight:bold;color:#176951}
+progress{width:100%;height:9px;border:0;border-radius:10px;overflow:hidden;margin:18px 0 12px;background:#ebeee9}
+progress::-webkit-progress-bar{background:#ebeee9}progress::-webkit-progress-value{background:#17775e}
+#history{max-height:270px;overflow:auto}
+.attempt{border-bottom:1px solid #ebece9;padding:12px 0;letter-spacing:2px;font-weight:650}
+.mini{display:flex;gap:4px}.mini i{height:17px;width:17px;border-radius:4px}
+#missed{line-height:1.7;font-weight:600;color:#47566a}
+footer{padding:20px 0;font-size:13px;color:#536077;flex-wrap:wrap}
+dialog{max-width:min(430px,90vw);padding:28px;border-radius:16px;border:none;color:inherit}
+dialog::backdrop{background:#17203766}dialog p{margin:16px 0}
+[hidden]{display:none!important}
+@media(max-width:740px){.grid{grid-template-columns:1fr}main{padding:0 14px}article{padding:18px}.top{margin:22px 0 15px}.key{gap:9px;font-size:12px}.tag{letter-spacing:0}.logo{font-size:24px}.tiles{gap:5px}button{padding:12px}.top .link{flex-shrink:0}}
+</style>
+<main>
+<header><div class="logo"><i></i>Word Ravel</div><span class="tag">Local SQL demo</span></header>
+<div class="top"><div><h1>Find every match</h1><p>Which five-letter words would give the clue these colors?</p></div>
+<button class="link" id="help">How to play</button></div>
+<div class="grid">
+<article>
+<div class="row"><small id="round"></small><small id="status"></small></div>
+<div class="tiles" id="tiles"></div>
+<div class="key"><span><i class="g"></i>Exact spot</span><span><i class="y"></i>Other spot</span><span><i class="b"></i>No copy left</span></div>
+<form id="form"><input aria-label="Guess" id="word" autocomplete="off" placeholder="Enter a word" maxlength="5" spellcheck="false" required><button>Check ↵</button></form>
+<p id="msg" role="status"></p>
+<div class="actions" id="actions"><button class="link" id="hint">Get a hint</button><button class="link" id="reveal">Reveal answers</button></div>
+<button id="next" hidden>New puzzle →</button>
+</article>
+<article>
+<div class="row"><h2>Your guesses</h2><span id="count"></span></div>
+<progress id="bar" aria-label="Matches found"></progress>
+<div id="history"></div><p id="missed"></p>
+</article>
+</div>
+<footer><span id="stats"></span><span>Standalone demo of word-ravel.com · Saved locally</span></footer>
+</main>
+<dialog id="rules"><h2>Read the clue in reverse</h2>
+<p>Imagine the clue is a guess. You’re looking for every secret word that would give that guess the exact colors shown.</p>
+<p>For example, if the clue is <b>CRANE</b> and only R, N and E are green with C and A gray, <b>BRINE</b> fits. <b>PLANE</b> doesn’t.</p>
+<p>Each letter can be used once. Exact matches take priority. Colored squares beside a guess show the feedback it would produce for the clue.</p>
+<p>Hints reveal the start of one missing word. This demo uses a separate dictionary and local SQLite database.</p>
+<button id="close">Got it</button></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const labels = {g:'exact', y:'misplaced', b:'no unused copy'};
+let current, busy=false;
+function tiles(pattern, clue){
+  return [...pattern].map((p,i)=>{
+    const el=document.createElement(clue?'span':'i');
+    el.className=p;
+    el.textContent=clue?clue[i].toUpperCase():'';
+    el.setAttribute('aria-label',current.clue[i]+' '+labels[p]);
+    el.title=current.clue[i].toUpperCase()+': '+labels[p];
+    return el;
+  });
+}
+function draw(s){
+  current=s;
+  const active=s.outcome==='playing';
+  $('round').textContent='Puzzle '+String(s.id).padStart(3,'0');
+  $('status').textContent={playing:'In play',won:'Solved',revealed:'Revealed'}[s.outcome];
+  $('tiles').replaceChildren(...tiles(s.pattern,s.clue));
+  $('count').textContent=s.found+' / '+s.target+' found';
+  $('bar').max=s.target; $('bar').value=s.found;
+  $('history').replaceChildren();
+  if(!s.history.length) $('history').textContent='Your first guess will appear here.';
+  for(const g of s.history){
+    const row=document.createElement('div'), dots=document.createElement('div');
+    row.className='row attempt'; row.textContent=g.word.toUpperCase()+(g.hit?' ✓':'');
+    dots.className='mini'; dots.append(...tiles(g.pattern));
+    row.append(dots); $('history').append(row);
+  }
+  $('missed').textContent=s.missing?'Missed: '+s.missing.join(', ').toUpperCase():'';
+  $('stats').textContent=s.stats.wins+' wins  ·  '+s.stats.played+' finished  ·  '+s.stats.solved+' matches in finished rounds';
+  $('form').hidden=$('actions').hidden=!active; $('next').hidden=active;
+  $('msg').textContent=active?[s.message,s.hint?'Starts with '+s.hint.toUpperCase()+'…':''].filter(Boolean).join(' '):
+    (s.outcome==='won'?'All matches found!':'Round ended.')+' '+s.found+' matches in '+s.attempts+' guesses.';
+  $('hint').disabled=s.hints>=4;
+  $('word').value=''; if(active){ $('word').focus({preventScroll:true});}
+}
+async function play(action){
+  if(busy)return;
+  busy=true;
+  try{
+    const res=await fetch('/play',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action,id:current?.id,word:$('word').value})});
+    if(!res.ok)throw Error();
+    draw(await res.json());
+  }catch{$('msg').textContent='Cannot reach the local game. Restart web.py and open the new address.';}
+  finally{busy=false;}
+}
+$('form').onsubmit=e=>{e.preventDefault();play('guess')};
+$('hint').onclick=()=>play('hint');
+$('next').onclick=()=>play('next');
+$('reveal').onclick=()=>{if(confirm('End this round and show the remaining words?'))play('reveal')};
+$('help').onclick=()=>$('rules').showModal();
+$('close').onclick=()=>$('rules').close();
+play('load');
+</script>
+</html>

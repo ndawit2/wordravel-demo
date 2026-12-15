@@ -1,34 +1,61 @@
-# WordRavel | Python engine demo
+# Word Ravel · Playable SQL demo
 
-In WordRavel, you see a clue and its feedback. Your task is to find **every answer** that could have produced that feedback.
+Find **every** five-letter answer that would produce the given clue colors. Play in a local browser or the terminal. Both versions use the same Python engine and SQLite database.
 
-| Clue | C | R | A | N | E |
-| --- | --- | --- | --- | --- | --- |
-| Feedback | Absent | Exact | Absent | Exact | Exact |
+> **Demo repository for [word-ravel.com](https://word-ravel.com).** This is a standalone recreation of the puzzle generation and gameplay logic behind the site. The production repositories, including the Supabase/PostgreSQL code, are private. This demo runs offline with its own schema and dictionary. It never connects to production or reads player data.
 
-Try **BRINE**. R, N and E are in the right positions, and neither C nor A appears. **PLANE** fails because A matches and R is missing. Three more words in the demo satisfy the clue.
+![A live local round. GROAN and ARSON match the BRAIN clue, while TRAIN produces a different pattern.](preview.png)
 
-## Play and test
+## Play locally
 
-From the extracted folder, run these commands with Python 3.8 or later. No packages, accounts or network access are required.
+Use Python 3.10+ with SQLite 3.30+ and the standard library. No packages, accounts or API keys are needed.
 
 ```sh
-python3 demo.py
-python3 -m unittest -v
+git clone https://github.com/ndawit2/wordravel-demo.git
+cd wordravel-demo
+python3 web.py
 ```
 
-Enter one of the twelve displayed words or type `q` to reveal the remaining answers.
+The browser opens automatically. If it doesn't, open the local URL printed in the terminal. Stop the server with Ctrl+C. On Windows, use `py` in place of `python3`.
 
-## How the engine handles repeated letters
+Prefer the original command-line format? Run **`python3 demo.py`** in the same folder. Enter a word, type `hint` for a prefix, `quit` to reveal the remaining answers, or `exit` to save and leave. Both interfaces resume the latest round in `game.sqlite3`.
 
-[engine.py](engine.py) contains the original Python functions from WordRavel. The first pass reserves exact matches. The second pass assigns misplaced matches from the remaining letters, consuming each copy once.
+## Try the puzzle above
 
-For example, EERIE against CRANE produces `bbybg`. The final E gets the only available E. The first two Es receive no credit, and R is present in another position. A simple membership check would give credit for too many Es.
+Treat **BRAIN** as the guess and your word as the hidden answer.
 
-The solver scores each candidate and keeps it only if the entire pattern matches. For five-letter words, the work scales linearly with the number of candidates.
+- **Green** locks R into position two and N into position five.
+- **Gold** requires A somewhere other than position three.
+- **Gray** rules out B and I in this example.
 
-[Tests](test_engine.py) cover repeated letters, exact and misplaced matches, absent letters, the complete solution set and a search with no matches.
+**GROAN** works. **TRAIN** fails because its A and I are exact matches. Two other valid words remain after the two matches shown above. Each new round draws a fresh clue and pattern with 3–15 answers and at least two colored tiles.
 
-## Scope
+## What the SQL does
 
-This standalone demo pairs the original scoring and filtering logic with a small illustrative vocabulary and a fixed puzzle. The full web application and curated dictionary are separate.
+| Stage | Implementation |
+| --- | --- |
+| Score | [engine.py](engine.py) reserves exact matches before consuming misplaced letters. In EERIE against CRANE, only the final E gets credit. |
+| Generate | [generate.sql](generate.sql) groups words by their feedback pattern using a Python function registered in SQLite. It samples an eligible group instead of picking from a fixed puzzle catalog. |
+| Persist | [schema.sql](schema.sql) stores rounds, answer snapshots and guesses. A unique constraint prevents a repeated guess from counting twice. |
+| Validate | [game.py](game.py) checks the round ID and records a guess and any win in one transaction. The browser receives missing answers only after a reveal. |
+| Report | The SQL view below calculates progress from stored guesses and answers. The two interfaces share one local player profile. |
+
+Inspect your own rounds in any SQLite client after playing:
+
+```sql
+SELECT id, clue, outcome, found, target, attempts,
+       round(100.0 * found / nullif(attempts, 0), 1) AS accuracy_pct
+FROM progress
+ORDER BY id DESC
+LIMIT 10;
+```
+
+## Verification
+
+Run **`python3 -m unittest -v`**. Seven [engine tests](test_engine.py) and eight [game tests](test_game.py) exercise duplicate letters, generated answer sets, input validation, hints, stale guesses, replay and recovery from disk. The generator test compares SQL results with an independent full scan using the same scoring function.
+
+## Scope and data
+
+The original Python scoring functions are paired with a demo-specific SQL implementation. The live site's accounts, multiplayer rooms, rankings and billing are outside this single-player edition.
+
+The demo has 254 clue candidates and 4,159 dictionary entries. [words.txt](words.txt) uses a filtered subset of the SCOWL-based US English Hunspell dictionary with a few additions. See [dictionary license and credits](WORDS-LICENSE.txt). Its vocabulary differs from the site's curated list, so some answers may be uncommon.

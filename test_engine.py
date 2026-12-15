@@ -1,6 +1,7 @@
 import unittest
 
-from demo import CLUE, PATTERN, WORDS
+CLUE, PATTERN = "crane", "bgbgg"
+WORDS = "brine plane crane grape drone shine prune stone train prone crown green".split()
 from engine import find_solutions, get_pattern
 
 
