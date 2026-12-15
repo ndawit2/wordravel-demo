@@ -1,8 +1,11 @@
 # Word Ravel · Playable SQL demo
 
-Find **every** five-letter answer that would produce the given clue colors. Play in a local browser or the terminal. Both versions use the same Python engine and SQLite database.
+> [!IMPORTANT]
+> **This public demo showcases the puzzle logic and SQL workflows from the private repositories behind [word-ravel.com](https://word-ravel.com).**
+>
+> The production Supabase/PostgreSQL code stays private. This standalone version runs offline with its own SQLite database and dictionary.
 
-> **Demo repository for [word-ravel.com](https://word-ravel.com).** This is a standalone recreation of the puzzle generation and gameplay logic behind the site. The production repositories, including the Supabase/PostgreSQL code, are private. This demo runs offline with its own schema and dictionary. It never connects to production or reads player data.
+Find **every** five-letter answer that would produce the given clue colors. Play in a local browser or the terminal. Both versions use the same Python engine and SQLite database.
 
 ![A live local round. GROAN and ARSON match the BRAIN clue, while TRAIN produces a different pattern.](preview.png)
 
